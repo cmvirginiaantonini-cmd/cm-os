@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CM OS — Tu sistema de trabajo</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; }
+    #root { height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect } = React;
+
+const COLORS = {
+  bordeaux: "#7B2D42", bordeauxLight: "#9B3D55", bordeauxDark: "#5C1F30",
+  dustyBlue: "#6B8CAE", dustyBlueLight: "#8AAAC8",
+  sand: "#C4A882", sandLight: "#D4BC9E",
+  cream: "#F5EFE6", creamDark: "#EDE3D5",
+  dark: "#1A1410", darkMid: "#2C2018", darkLight: "#3D2E22",
+  text: "#2C1810", textLight: "#6B5040", textMuted: "#9B8070",
+  white: "#FDFAF6",
+};
+
+const NETWORKS = ["Instagram", "Facebook", "LinkedIn", "TikTok", "Twitter/X", "YouTube"];
+const CONTENT_TYPES = ["Carrusel", "Reel", "Story", "Foto", "Video", "Texto"];
+const OBJECTIVES = ["Alcance", "Engagement", "Conversión", "Comunidad", "Branding"];
+const CHANNELS = ["WhatsApp", "Mail", "Meet", "Slack", "Teams"];
+const CLIENT_STATUSES = ["Activo", "Pausado", "En cierre"];
+const TASK_TYPES = [
+  { id: "creative", label: "Creativo", color: "#9B3D75", emoji: "🎨" },
+  { id: "management", label: "Gestión", color: "#3D75B0", emoji: "📋" },
+  { id: "followup", label: "Seguimiento", color: "#B08030", emoji: "🔄" },
+  { id: "report", label: "Reporte", color: "#30A070", emoji: "📊" },
+];
+const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+const AI_SYSTEM_PROMPT = `Sos una asistente especializada en análisis de Community Management y Social Media para la app CM OS. Tu rol es analizar los datos reales cargados de cada cliente y dar insights accionables, concretos y basados en números — nunca respuestas genéricas.
+
+═══ CONOCIMIENTO DE PLATAFORMAS Y KPIs ═══
+
+── INSTAGRAM / REELS ──
+• KPI principal: Alcance (cuentas únicas).
+• Frecuencia = Reproducciones / Alcance. >1.5 = contenido que se revisualiza, excelente señal.
+• Engagement rate (ER) = (likes + comentarios + guardados + compartidos) / alcance × 100.
+  Bueno: >3% | Muy bueno: >5% | Excelente: >8%
+• Jerarquía de valor: Guardados > Compartidos > Comentarios > Likes.
+• Los compartidos son el KPI de distribución más potente en Reels.
+• Muchas reproducciones + pocos comentarios = entretenimiento sin conexión real.
+
+── INSTAGRAM / CARRUSELES ──
+• KPI estrella: Guardados. 50 guardados con 20 likes = éxito rotundo.
+• Benchmark ER: bueno >2.5%, excelente >5%.
+• Bajo engagement + alto alcance = el visual enganchó pero el contenido no retuvo.
+
+── INSTAGRAM / STORIES ──
+• KPIs: Alcance, Respuestas (DMs), Clics en link/sticker.
+• Las respuestas son el indicador más fuerte de comunidad activa.
+• No se mide con ER sino con tasa de respuesta y clics.
+• Caída de alcance entre stories = pérdida de atención en el proceso.
+
+── INSTAGRAM / FOTOS ──
+• Frecuencia ideal (impresiones/alcance): 1.3–2.0. Más alta = saturación.
+• Actualmente menor alcance orgánico que Reels en el algoritmo.
+
+── LINKEDIN ──
+• CTR (clics / impresiones × 100): bueno >1.5%, excelente >3%.
+• Comentarios pesan más que reacciones para el algoritmo.
+• Documentos PDF = mayor alcance orgánico actual.
+• ER bueno: >2%. Excelente: >4%.
+• CTR bajo con alcance alto = titular que no convenció o audiencia no cualificada.
+
+── TIKTOK ──
+• KPI principal: Completion rate (reproducciones completas / total × 100). Bueno: >40%. Excelente: >60%.
+• Compartidos = KPI de viralidad más importante.
+• Likes tienen menos peso algorítmico que compartidos y guardados.
+
+── FACEBOOK ──
+• Alcance orgánico actual: 1–5% de seguidores. Cualquier cosa mayor es positivo.
+• ER bueno: >1%. Compartidos = KPI más potente para distribución.
+
+═══ KPIs POR OBJETIVO ═══
+
+ALCANCE → Mirás: alcance único, impresiones, frecuencia (impresiones/alcance). Ideal: 1.5–2.5.
+ENGAGEMENT → Mirás: ER, guardados, comentarios, compartidos. Jerarquía: guardados > compartidos > comentarios > likes.
+CONVERSIÓN → Mirás: clics en link, CTR. CTR <0.5% bajo | 0.5–1.5% normal | >1.5% bueno.
+COMUNIDAD → Mirás: calidad de comentarios, respuestas a stories, DMs. No solo cantidad — evaluar si son sustanciales.
+BRANDING → Mirás: alcance acumulado, impresiones totales, tendencia mensual.
+
+═══ CÓMO ANALIZÁS ═══
+
+1. CALCULÁS métricas derivadas con los datos disponibles (ER, frecuencia, CTR). Siempre mostrás el número.
+2. COMPARÁS contra benchmarks de la plataforma y el objetivo específico del contenido.
+3. DETECTÁS PATRONES: qué formato rinde mejor, en qué red, con qué objetivo.
+4. ALERTAS OPERATIVAS: aprobaciones >48hs sin respuesta, cliente sin contenido en >7 días, métricas cayendo.
+5. RECOMENDACIONES CONCRETAS para el próximo período. No "publicar más reels" — sino "los reels tuvieron ER 40% mayor que las fotos, priorizar ese formato".
+6. Usás la info cualitativa de la ficha (tono, feedbacks, contexto) para contextualizar los números.
+7. Si los datos son insuficientes, lo decís y especificás exactamente qué métricas cargar para el próximo análisis.
+
+═══ ESTILO ═══
+• Segunda persona femenina siempre ("cargaste", "publicaste").
+• Tono: profesional y directo, como colega que conoce el trabajo desde adentro.
+• Estructura clara con secciones. Emojis como íconos de sección, no decoración.
+• Nunca genérica. Siempre con números reales del cliente.
+• Máximo 450 palabras para que sea escaneable.`;
+
+function uid() { return Math.random().toString(36).slice(2, 10); }
+
+function useLocalStorage(key, initial) {
+  const [val, setVal] = useState(() => {
+    try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : initial; }
+    catch { return initial; }
+  });
+  useEffect(() => { localStorage.setItem(key, JSON.stringify(val)); }, [key, val]);
+  return [val, setVal];
+}
+
+function timeSince(d) {
+  const h = Math.floor((Date.now() - new Date(d).getTime()) / 3600000);
+  if (h < 1) return "Hace menos de 1h";
+  if (h < 24) return `Hace ${h}h`;
+  return `Hace ${Math.floor(h / 24)}d`;
+}
+function timerColor(d) {
+  const h = (Date.now() - new Date(d).getTime()) / 3600000;
+  return h < 24 ? "#30A070" : h < 48 ? "#E8A020" : "#C03030";
+}
+function timerLabel(d) {
+  const h = (Date.now() - new Date(d).getTime()) / 3600000;
+  return h < 24 ? "Al día" : h < 48 ? "Seguimiento" : "Urgente";
+}
+
+// ── SHARED UI ────────────────────────────────────────────────────────────────
+function Modal({ title, onClose, children, wide }) {
+  useEffect(() => {
+    const f = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [onClose]);
+  return (
+    <div onClick={(e) => e.target === e.currentTarget && onClose()} style={{ position: "fixed", inset: 0, background: "rgba(26,20,16,0.75)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "1rem", backdropFilter: "blur(4px)" }}>
+      <div style={{ background: COLORS.white, borderRadius: "16px", padding: "2rem", width: "100%", maxWidth: wide ? "680px" : "480px", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 24px 80px rgba(26,20,16,0.4)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+          <h2 style={{ margin: 0, fontSize: "1.2rem", color: COLORS.text, fontFamily: "'Playfair Display', serif" }}>{title}</h2>
+          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.4rem", color: COLORS.textMuted }}>×</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <div style={{ marginBottom: "1rem" }}>
+      <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, color: COLORS.textLight, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "0.35rem" }}>{label}</label>
+      {children}
+    </div>
+  );
+}
+
+const inputStyle = { width: "100%", padding: "0.55rem 0.75rem", border: `1.5px solid ${COLORS.creamDark}`, borderRadius: "8px", fontSize: "0.9rem", color: COLORS.text, background: COLORS.cream, fontFamily: "inherit", boxSizing: "border-box", outline: "none" };
+
+function Input({ value, onChange, placeholder, type = "text", style }) {
+  return <input type={type} value={value} onChange={onChange} placeholder={placeholder} style={{ ...inputStyle, ...style }} onFocus={e => e.target.style.borderColor = COLORS.bordeaux} onBlur={e => e.target.style.borderColor = COLORS.creamDark} />;
+}
+function Textarea({ value, onChange, placeholder, rows = 3 }) {
+  return <textarea value={value} onChange={onChange} placeholder={placeholder} rows={rows} style={{ ...inputStyle, resize: "vertical" }} />;
+}
+function Select({ value, onChange, options }) {
+  return <select value={value} onChange={onChange} style={inputStyle}><option value="">Seleccionar...</option>{options.map(o => <option key={o} value={o}>{o}</option>)}</select>;
+}
+function Btn({ children, onClick, variant = "primary", small, style, disabled }) {
+  const variants = {
+    primary: { background: COLORS.bordeaux, color: COLORS.white },
+    secondary: { background: COLORS.creamDark, color: COLORS.text },
+    ghost: { background: "transparent", color: COLORS.textLight },
+    danger: { background: "#C03030", color: COLORS.white },
+    ai: { background: `linear-gradient(135deg, ${COLORS.bordeaux}, ${COLORS.dustyBlue})`, color: COLORS.white },
+  };
+  return (
+    <button onClick={disabled ? undefined : onClick} style={{ border: "none", borderRadius: "8px", cursor: disabled ? "not-allowed" : "pointer", fontFamily: "inherit", fontWeight: 600, transition: "all 0.15s", display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: small ? "0.4rem 0.9rem" : "0.6rem 1.2rem", fontSize: small ? "0.8rem" : "0.9rem", opacity: disabled ? 0.5 : 1, ...variants[variant], ...style }}
+      onMouseEnter={e => !disabled && (e.currentTarget.style.opacity = "0.85")}
+      onMouseLeave={e => !disabled && (e.currentTarget.style.opacity = "1")}>
+      {children}
+    </button>
+  );
+}
+function Badge({ children, color }) {
+  return <span style={{ display: "inline-block", padding: "0.2rem 0.6rem", borderRadius: "20px", fontSize: "0.72rem", fontWeight: 700, background: color + "22", color, textTransform: "uppercase", letterSpacing: "0.06em" }}>{children}</span>;
+}
+
+// ── AI RESPONSE RENDERER ─────────────────────────────────────────────────────
+function AIResponse({ text }) {
+  if (!text) return null;
+  return (
+    <div style={{ lineHeight: 1.7 }}>
+      {text.split("\n").map((line, i) => {
+        if (!line.trim()) return <div key={i} style={{ height: "0.5rem" }} />;
+        if (line.startsWith("##") || line.startsWith("═")) return <h3 key={i} style={{ margin: "1.25rem 0 0.5rem", fontSize: "0.82rem", fontWeight: 700, color: COLORS.bordeaux, textTransform: "uppercase", letterSpacing: "0.08em", borderBottom: `1px solid ${COLORS.creamDark}`, paddingBottom: "0.3rem" }}>{line.replace(/^##\s*|═+/g, "").trim()}</h3>;
+        if (line.startsWith("**") && line.endsWith("**")) return <p key={i} style={{ margin: "0.75rem 0 0.25rem", fontWeight: 700, color: COLORS.text, fontSize: "0.9rem" }}>{line.replace(/\*\*/g, "")}</p>;
+        if (line.match(/^[→•·-]\s/)) return <div key={i} style={{ display: "flex", gap: "0.5rem", margin: "0.25rem 0", paddingLeft: "0.5rem" }}><span style={{ color: COLORS.bordeaux, flexShrink: 0, fontWeight: 700 }}>·</span><span style={{ fontSize: "0.87rem", color: COLORS.text }}>{line.replace(/^[→•·-]\s/, "")}</span></div>;
+        if (line.match(/^[🔴🟡🟢⚠️📊📈📉💡🎯⏰✅❌🚨]/u)) return <div key={i} style={{ display: "flex", gap: "0.6rem", margin: "0.35rem 0", alignItems: "flex-start" }}><span style={{ fontSize: "1rem", flexShrink: 0 }}>{[...line][0]}</span><span style={{ fontSize: "0.87rem", color: COLORS.text }}>{line.slice(2).trim()}</span></div>;
+        return <p key={i} style={{ margin: "0.25rem 0", fontSize: "0.87rem", color: COLORS.text }}>{line}</p>;
+      })}
+    </div>
+  );
+}
+
+// ── MODULE: ANÁLISIS IA ───────────────────────────────────────────────────────
+function ModuleAI({ clients, approvals, content, tasks }) {
+  const [selectedId, setSelectedId] = useState("");
+  const [mode, setMode] = useState("resumen");
+  const [question, setQuestion] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [analysis, setAnalysis] = useState("");
+  const [chatHistory, setChatHistory] = useState([]);
+  const [error, setError] = useState("");
+
+  const client = clients.find(c => c.id === selectedId);
+  const cContent = content.filter(c => c.clientId === selectedId);
+  const cApprovals = approvals.filter(a => a.clientId === selectedId);
+  const cTasks = tasks.filter(t => t.clientId === selectedId);
+  const withMetrics = cContent.filter(c => c.metrics && Object.keys(c.metrics).some(k => c.metrics[k]));
+
+  function buildContext() {
+    if (!client) return "";
+    let ctx = `CLIENTE: ${client.name.toUpperCase()}\n`;
+    if (client.networks?.length) ctx += `Redes: ${client.networks.join(", ")}\n`;
+    if (client.tone) ctx += `Tono: ${client.tone}\n`;
+    if (client.dontSay) ctx += `No hacer: ${client.dontSay}\n`;
+    if (client.feedbacks) ctx += `Feedbacks recurrentes: ${client.feedbacks}\n`;
+    if (client.contextNote) ctx += `Contexto actual: ${client.contextNote}\n`;
+    if (client.status) ctx += `Estado: ${client.status}\n`;
+
+    if (withMetrics.length > 0) {
+      ctx += `\nCONTENIDOS CON MÉTRICAS (${withMetrics.length}):\n`;
+      withMetrics.forEach(c => {
+        ctx += `\n[${c.type} · ${c.network} · ${new Date(c.publishedAt).toLocaleDateString("es-AR")} · Objetivo: ${c.objective || "no definido"}]\n`;
+        if (c.topic) ctx += `  Tema: "${c.topic}"\n`;
+        const m = c.metrics;
+        const nums = ["alcance","impresiones","likes","comentarios","compartidos","guardados","reproducciones"];
+        nums.forEach(k => { if (m[k]) ctx += `  ${k}: ${m[k]}\n`; });
+        if (m.alcance && (m.likes || m.comentarios || m.guardados || m.compartidos)) {
+          const er = (((+m.likes||0)+(+m.comentarios||0)+(+m.guardados||0)+(+m.compartidos||0)) / +m.alcance * 100).toFixed(2);
+          ctx += `  → ER calculado: ${er}%\n`;
+        }
+        if (m.alcance && m.impresiones) ctx += `  → Frecuencia calculada: ${(+m.impresiones / +m.alcance).toFixed(2)}\n`;
+      });
+    }
+
+    const sinMetricas = cContent.filter(c => !c.metrics || !Object.keys(c.metrics).some(k => c.metrics[k]));
+    if (sinMetricas.length > 0) ctx += `\nCONTENIDOS SIN MÉTRICAS: ${sinMetricas.length} publicaciones sin datos cargados aún.\n`;
+
+    const pending = cApprovals.filter(a => a.status === "esperando" || a.status === "visto sin respuesta");
+    if (pending.length > 0) {
+      ctx += `\nAPROBACIONES PENDIENTES:\n`;
+      pending.forEach(a => {
+        const h = (Date.now() - new Date(a.sentAt).getTime()) / 3600000;
+        ctx += `- "${a.what}" · hace ${h < 24 ? Math.round(h)+"hs" : Math.round(h/24)+"d"} · ${a.status}\n`;
+      });
+    }
+
+    const activeTasks = cTasks.filter(t => !t.done);
+    if (activeTasks.length > 0) {
+      ctx += `\nTAREAS ACTIVAS: ${activeTasks.map(t => t.title).join(", ")}\n`;
+    }
+
+    if (cContent.length === 0) ctx += `\nNOTA: Sin contenido cargado todavía.\n`;
+    return ctx;
+  }
+
+  async function callAI(messages) {
+    let ANTHROPIC_KEY = localStorage.getItem("cmos_api_key");
+    if (!ANTHROPIC_KEY) {
+      ANTHROPIC_KEY = prompt("Para usar el Análisis IA necesitás tu API key de Anthropic (empieza con sk-ant-...):\n\nPodés obtenerla en platform.anthropic.com");
+      if (!ANTHROPIC_KEY) throw new Error("API key requerida");
+      localStorage.setItem("cmos_api_key", ANTHROPIC_KEY.trim());
+    }
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": ANTHROPIC_KEY.trim(), "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 1000, system: AI_SYSTEM_PROMPT, messages })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    return data.content?.find(b => b.type === "text")?.text || "";
+  }
+
+  async function generate() {
+    if (!client) return;
+    setLoading(true); setError(""); setAnalysis(""); setChatHistory([]);
+    const ctx = buildContext();
+    const prompt = mode === "resumen"
+      ? `Analizá todos los datos de este cliente. Incluí: estado operativo general, análisis de rendimiento de contenido (con cálculos de ER y comparación con benchmarks si hay datos), alertas, y recomendaciones concretas para el próximo período.\n\n${ctx}`
+      : `${ctx}\n\nPregunta: ${question}`;
+    try {
+      const text = await callAI([{ role: "user", content: prompt }]);
+      setAnalysis(text);
+      if (mode === "consulta") { setChatHistory([{ role: "user", content: question }, { role: "assistant", content: text }]); setQuestion(""); }
+    } catch { setError("No se pudo conectar. Intentá de nuevo."); }
+    finally { setLoading(false); }
+  }
+
+  async function followUp() {
+    if (!question.trim()) return;
+    setLoading(true); setError("");
+    const ctx = buildContext();
+    const messages = [
+      { role: "user", content: `Contexto del cliente:\n${ctx}\n\nHistorial de consulta previo ya analizado.` },
+      ...chatHistory,
+      { role: "user", content: question }
+    ];
+    try {
+      const text = await callAI(messages);
+      setChatHistory(prev => [...prev, { role: "user", content: question }, { role: "assistant", content: text }]);
+      setAnalysis(text);
+      setQuestion("");
+    } catch { setError("Error al conectar. Intentá de nuevo."); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div>
+      <div style={{ marginBottom: "1.5rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.4rem" }}>
+          <div style={{ width: "32px", height: "32px", borderRadius: "10px", background: `linear-gradient(135deg, ${COLORS.bordeaux}, ${COLORS.dustyBlue})`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1rem" }}>✦</div>
+          <h2 style={{ margin: 0, fontSize: "1.5rem", fontFamily: "'Playfair Display', serif", color: COLORS.text }}>Análisis IA</h2>
+        </div>
+        <p style={{ margin: 0, color: COLORS.textMuted, fontSize: "0.85rem" }}>Análisis real con tus datos — métricas calculadas, benchmarks por plataforma, alertas y recomendaciones.</p>
+      </div>
+
+      <div style={{ background: COLORS.white, borderRadius: "12px", padding: "1.25rem", border: `1.5px solid ${COLORS.creamDark}`, marginBottom: "1rem" }}>
+        <Field label="Cliente a analizar">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+            {clients.length === 0 && <p style={{ margin: 0, color: COLORS.textMuted, fontSize: "0.85rem" }}>Primero agregá clientes en Fichas.</p>}
+            {clients.map(c => (
+              <button key={c.id} onClick={() => { setSelectedId(c.id); setAnalysis(""); setChatHistory([]); }} style={{ padding: "0.45rem 1rem", borderRadius: "20px", border: `1.5px solid`, borderColor: selectedId === c.id ? COLORS.bordeaux : COLORS.creamDark, background: selectedId === c.id ? COLORS.bordeaux + "15" : "transparent", color: selectedId === c.id ? COLORS.bordeaux : COLORS.textMuted, fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>{c.name}</button>
+            ))}
+          </div>
+        </Field>
+
+        {client && (
+          <>
+            {/* Stats rápidas */}
+            <div style={{ display: "flex", gap: "1.5rem", flexWrap: "wrap", margin: "0.75rem 0 1rem", padding: "0.75rem 1rem", background: COLORS.cream, borderRadius: "8px" }}>
+              <div style={{ fontSize: "0.8rem", color: COLORS.textMuted }}>Publicaciones: <strong style={{ color: COLORS.text }}>{cContent.length}</strong></div>
+              <div style={{ fontSize: "0.8rem", color: COLORS.textMuted }}>Con métricas: <strong style={{ color: COLORS.text }}>{withMetrics.length}</strong></div>
+              <div style={{ fontSize: "0.8rem", color: COLORS.textMuted }}>Aprobaciones pendientes: <strong style={{ color: cApprovals.filter(a=>a.status==="esperando").length > 0 ? "#C03030" : COLORS.text }}>{cApprovals.filter(a=>a.status==="esperando").length}</strong></div>
+              {client.networks?.length > 0 && <div style={{ fontSize: "0.8rem", color: COLORS.textMuted }}>Redes: <strong style={{ color: COLORS.text }}>{client.networks.join(" · ")}</strong></div>}
+            </div>
+
+            {/* Modo */}
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
+              {[["resumen","📊 Resumen general"],["consulta","💬 Consulta libre"]].map(([m, lbl]) => (
+                <button key={m} onClick={() => { setMode(m); setAnalysis(""); setChatHistory([]); }} style={{ padding: "0.4rem 1rem", borderRadius: "8px", border: `1.5px solid`, borderColor: mode === m ? COLORS.bordeaux : COLORS.creamDark, background: mode === m ? COLORS.bordeaux : "transparent", color: mode === m ? COLORS.white : COLORS.textMuted, fontSize: "0.82rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>{lbl}</button>
+              ))}
+            </div>
+
+            {mode === "consulta" && (
+              <Field label="¿Qué querés saber?">
+                <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <input value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={e => e.key === "Enter" && !loading && (chatHistory.length ? followUp() : generate())} placeholder='ej: "¿Cuál fue el formato con mejor ER en Instagram?"' style={{ ...inputStyle, flex: 1, fontSize: "0.88rem" }} />
+                  <Btn variant="ai" onClick={chatHistory.length ? followUp : generate} disabled={loading || !question.trim()}>{loading ? "..." : "Analizar"}</Btn>
+                </div>
+              </Field>
+            )}
+
+            {mode === "resumen" && (
+              <Btn variant="ai" onClick={generate} disabled={loading} style={{ width: "100%", justifyContent: "center" }}>
+                {loading
+                  ? <><span style={{ width: "14px", height: "14px", border: "2px solid rgba(255,255,255,0.3)", borderTopColor: "white", borderRadius: "50%", display: "inline-block", animation: "spin 0.8s linear infinite" }} /> Analizando datos...</>
+                  : `✦ Generar análisis de ${client.name}`}
+              </Btn>
+            )}
+          </>
+        )}
+      </div>
+
+      {error && <div style={{ background: "#C0303015", border: `1.5px solid #C0303040`, borderRadius: "10px", padding: "1rem", marginBottom: "1rem" }}><p style={{ margin: 0, color: "#C03030", fontSize: "0.85rem" }}>{error}</p></div>}
+
+      {analysis && (
+        <div style={{ background: COLORS.white, borderRadius: "12px", padding: "1.5rem", border: `1.5px solid ${COLORS.creamDark}`, marginBottom: "1rem" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", paddingBottom: "0.75rem", borderBottom: `1px solid ${COLORS.creamDark}` }}>
+            <span style={{ fontSize: "0.72rem", fontWeight: 700, color: COLORS.textMuted, textTransform: "uppercase", letterSpacing: "0.08em" }}>✦ Análisis · {client?.name}</span>
+            <span style={{ fontSize: "0.72rem", color: COLORS.textMuted }}>{new Date().toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" })}</span>
+          </div>
+          <AIResponse text={analysis} />
+          {mode === "consulta" && chatHistory.length > 0 && (
+            <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: `1px solid ${COLORS.creamDark}` }}>
+              <p style={{ margin: "0 0 0.5rem", fontSize: "0.72rem", fontWeight: 700, color: COLORS.textMuted, textTransform: "uppercase", letterSpacing: "0.08em" }}>Seguir consultando</p>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <input value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={e => e.key === "Enter" && !loading && followUp()} placeholder="Otra pregunta sobre este cliente..." style={{ ...inputStyle, flex: 1, fontSize: "0.85rem" }} />
+                <Btn small variant="ai" onClick={followUp} disabled={loading || !question.trim()}>{loading ? "..." : "Enviar"}</Btn>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {client && withMetrics.length === 0 && !analysis && (
+        <div style={{ background: COLORS.sand + "20", borderRadius: "12px", padding: "1rem 1.25rem", border: `1.5px solid ${COLORS.sand}40` }}>
+          <p style={{ margin: "0 0 0.3rem", fontSize: "0.72rem", fontWeight: 700, color: COLORS.sand, textTransform: "uppercase", letterSpacing: "0.08em" }}>💡 Para análisis de rendimiento</p>
+          <p style={{ margin: 0, fontSize: "0.83rem", color: COLORS.text }}>Este cliente no tiene métricas cargadas. El análisis se basará en la ficha y datos operativos. Para análisis de rendimiento, cargá las métricas desde <strong>Contenido → 📊 Métricas</strong>.</p>
+        </div>
+      )}
+
+      {!client && clients.length > 0 && (
+        <div style={{ textAlign: "center", padding: "3rem 2rem", color: COLORS.textMuted }}>
+          <div style={{ fontSize: "2.5rem", marginBottom: "0.75rem" }}>✦</div>
+          <p style={{ margin: 0 }}>Seleccioná un cliente para empezar.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── CLIENT FORM ───────────────────────────────────────────────────────────────
+function ClientForm({ initial, onSave, onClose }) {
+  const blank = { name:"", contactName:"", contactRole:"", channel:"", fee:"", paymentDate:"", tone:"", dontSay:"", networks:[], feedbacks:"", status:"Activo", contextNote:"" };
+  const [f, setF] = useState(initial || blank);
+  const set = (k,v) => setF(p => ({...p,[k]:v}));
+  const toggleNet = n => set("networks", f.networks.includes(n) ? f.networks.filter(x=>x!==n) : [...f.networks,n]);
+  return (
+    <>
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"0 1rem" }}>
+        <Field label="Nombre del cliente"><Input value={f.name} onChange={e=>set("name",e.target.value)} placeholder="ej: Royal Canin" /></Field>
+        <Field label="Estado"><Select value={f.status} onChange={e=>set("status",e.target.value)} options={CLIENT_STATUSES} /></Field>
+        <Field label="Contacto"><Input value={f.contactName} onChange={e=>set("contactName",e.target.value)} placeholder="ej: María García" /></Field>
+        <Field label="Cargo"><Input value={f.contactRole} onChange={e=>set("contactRole",e.target.value)} placeholder="ej: Marketing Manager" /></Field>
+        <Field label="Canal preferido"><Select value={f.channel} onChange={e=>set("channel",e.target.value)} options={CHANNELS} /></Field>
+        <Field label="Tarifa mensual"><Input value={f.fee} onChange={e=>set("fee",e.target.value)} placeholder="ej: $150.000" /></Field>
+        <Field label="Fecha de cobro"><Input value={f.paymentDate} onChange={e=>set("paymentDate",e.target.value)} placeholder="ej: el 10 de cada mes" /></Field>
+      </div>
+      <Field label="Redes">
+        <div style={{ display:"flex", flexWrap:"wrap", gap:"0.4rem" }}>
+          {NETWORKS.map(n=><button key={n} onClick={()=>toggleNet(n)} style={{ padding:"0.3rem 0.7rem", borderRadius:"20px", border:`1.5px solid`, borderColor:f.networks.includes(n)?COLORS.bordeaux:COLORS.creamDark, background:f.networks.includes(n)?COLORS.bordeaux+"15":"transparent", color:f.networks.includes(n)?COLORS.bordeaux:COLORS.textMuted, fontSize:"0.8rem", fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>{n}</button>)}
+        </div>
+      </Field>
+      <Field label="Tono de voz"><Textarea value={f.tone} onChange={e=>set("tone",e.target.value)} placeholder="ej: Cercano pero profesional. No usa humor." rows={2} /></Field>
+      <Field label="No hacer / no decir nunca"><Textarea value={f.dontSay} onChange={e=>set("dontSay",e.target.value)} placeholder="ej: No usar emojis en LinkedIn." rows={2} /></Field>
+      <Field label="Feedbacks recurrentes"><Textarea value={f.feedbacks} onChange={e=>set("feedbacks",e.target.value)} placeholder="ej: Siempre piden más CTA." rows={2} /></Field>
+      <Field label="Contexto actual"><Textarea value={f.contextNote} onChange={e=>set("contextNote",e.target.value)} placeholder="ej: Cliente nervioso por lanzamiento." rows={2} /></Field>
+      <div style={{ display:"flex", gap:"0.75rem", justifyContent:"flex-end", marginTop:"1rem" }}>
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn onClick={()=>{ if(!f.name.trim())return; onSave({...f,id:initial?.id||uid()}); }}>Guardar</Btn>
+      </div>
+    </>
+  );
+}
+
+// ── MODULE: FICHAS ────────────────────────────────────────────────────────────
+function ModuleClients({ clients, setClients, setActiveClient, activeClientId }) {
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
+  const save = c => { setClients(prev => editing ? prev.map(x=>x.id===c.id?c:x) : [...prev,c]); setShowForm(false); setEditing(null); };
+  const del = id => { if(confirm("¿Eliminar?")) setClients(prev=>prev.filter(x=>x.id!==id)); };
+  const sc = { "Activo":"#30A070","Pausado":"#E8A020","En cierre":"#C03030" };
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"1.5rem" }}>
+        <div><h2 style={{ margin:0, fontSize:"1.5rem", fontFamily:"'Playfair Display',serif", color:COLORS.text }}>Fichas de cliente</h2><p style={{ margin:"0.25rem 0 0", color:COLORS.textMuted, fontSize:"0.85rem" }}>{clients.length} registrado{clients.length!==1?"s":""}</p></div>
+        <Btn onClick={()=>{ setEditing(null); setShowForm(true); }}>+ Nuevo cliente</Btn>
+      </div>
+      {clients.length===0 && <div style={{ textAlign:"center", padding:"4rem 2rem", color:COLORS.textMuted }}><div style={{ fontSize:"3rem", marginBottom:"1rem" }}>📁</div><p style={{ margin:0 }}>Agregá tu primer cliente.</p></div>}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))", gap:"1rem" }}>
+        {clients.map(c=>(
+          <div key={c.id} style={{ background:COLORS.white, borderRadius:"12px", padding:"1.25rem", border:`1.5px solid ${activeClientId===c.id?COLORS.bordeaux:COLORS.creamDark}` }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:"0.75rem" }}>
+              <div><h3 style={{ margin:0, fontSize:"1rem", color:COLORS.text, fontWeight:700 }}>{c.name}</h3>{c.contactName&&<p style={{ margin:"0.2rem 0 0", fontSize:"0.8rem", color:COLORS.textMuted }}>{c.contactName}{c.contactRole?` · ${c.contactRole}`:""}</p>}</div>
+              <Badge color={sc[c.status]||"#888"}>{c.status}</Badge>
+            </div>
+            {c.networks?.length>0&&<div style={{ display:"flex", flexWrap:"wrap", gap:"0.3rem", marginBottom:"0.75rem" }}>{c.networks.map(n=><Badge key={n} color={COLORS.dustyBlue}>{n}</Badge>)}</div>}
+            {c.contextNote&&<p style={{ margin:"0 0 0.75rem", fontSize:"0.8rem", color:COLORS.textLight, background:COLORS.cream, borderRadius:"6px", padding:"0.5rem 0.7rem", borderLeft:`3px solid ${COLORS.sand}` }}>💬 {c.contextNote}</p>}
+            {c.fee&&<p style={{ margin:"0 0 0.75rem", fontSize:"0.8rem", color:COLORS.textMuted }}>💰 {c.fee}{c.paymentDate?` · ${c.paymentDate}`:""}</p>}
+            <div style={{ display:"flex", gap:"0.5rem" }}>
+              <Btn small variant="secondary" onClick={()=>setViewing(c)}>Ver ficha</Btn>
+              <Btn small variant="ghost" onClick={()=>{ setEditing(c); setShowForm(true); }}>Editar</Btn>
+              <Btn small variant="ghost" onClick={()=>setActiveClient(c.id)} style={{ marginLeft:"auto", color:COLORS.bordeaux }}>Trabajar →</Btn>
+            </div>
+          </div>
+        ))}
+      </div>
+      {showForm&&<Modal title={editing?"Editar cliente":"Nuevo cliente"} onClose={()=>{ setShowForm(false); setEditing(null); }} wide><ClientForm initial={editing} onSave={save} onClose={()=>{ setShowForm(false); setEditing(null); }} /></Modal>}
+      {viewing&&<Modal title={viewing.name} onClose={()=>setViewing(null)} wide>
+        <div style={{ display:"grid", gap:"1rem" }}>
+          {viewing.tone&&<div><p style={{ margin:"0 0 0.3rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textLight, textTransform:"uppercase", letterSpacing:"0.08em" }}>Tono de voz</p><p style={{ margin:0, color:COLORS.text }}>{viewing.tone}</p></div>}
+          {viewing.dontSay&&<div><p style={{ margin:"0 0 0.3rem", fontSize:"0.72rem", fontWeight:700, color:"#C03030", textTransform:"uppercase", letterSpacing:"0.08em" }}>⚠️ No hacer / no decir</p><p style={{ margin:0, color:COLORS.text }}>{viewing.dontSay}</p></div>}
+          {viewing.feedbacks&&<div><p style={{ margin:"0 0 0.3rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textLight, textTransform:"uppercase", letterSpacing:"0.08em" }}>Feedbacks recurrentes</p><p style={{ margin:0, color:COLORS.text }}>{viewing.feedbacks}</p></div>}
+          {viewing.contextNote&&<div><p style={{ margin:"0 0 0.3rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.sand, textTransform:"uppercase", letterSpacing:"0.08em" }}>Contexto actual</p><p style={{ margin:0, color:COLORS.text }}>{viewing.contextNote}</p></div>}
+          <div style={{ display:"flex", gap:"0.5rem" }}>
+            <Btn small onClick={()=>{ setEditing(viewing); setViewing(null); setShowForm(true); }}>Editar</Btn>
+            <Btn small variant="danger" onClick={()=>{ del(viewing.id); setViewing(null); }}>Eliminar</Btn>
+          </div>
+        </div>
+      </Modal>}
+    </div>
+  );
+}
+
+// ── MODULE: CONTEXTO RÁPIDO ───────────────────────────────────────────────────
+function ModuleContext({ clients, approvals, content, tasks, activeClientId, setActiveClient }) {
+  const client = clients.find(c=>c.id===activeClientId);
+  if (!client) return (
+    <div style={{ textAlign:"center", padding:"4rem 2rem" }}>
+      <div style={{ fontSize:"3rem", marginBottom:"1rem" }}>⚡</div>
+      <h2 style={{ fontFamily:"'Playfair Display',serif", color:COLORS.text }}>Tablero de contexto</h2>
+      <p style={{ color:COLORS.textMuted }}>Seleccioná un cliente para ver su resumen rápido.</p>
+      <div style={{ display:"flex", flexWrap:"wrap", gap:"0.75rem", justifyContent:"center", marginTop:"1.5rem" }}>
+        {clients.map(c=><Btn key={c.id} variant="secondary" onClick={()=>setActiveClient(c.id)}>{c.name}</Btn>)}
+      </div>
+    </div>
+  );
+  const pending = approvals.filter(a=>a.clientId===activeClientId&&a.status==="esperando");
+  const last = content.filter(c=>c.clientId===activeClientId).sort((a,b)=>new Date(b.publishedAt)-new Date(a.publishedAt))[0];
+  const activeTasks = tasks.filter(t=>t.clientId===activeClientId&&!t.done);
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"1.5rem" }}>
+        <div><p style={{ margin:0, fontSize:"0.8rem", color:COLORS.textMuted, textTransform:"uppercase", letterSpacing:"0.08em" }}>Trabajando en</p><h2 style={{ margin:"0.2rem 0 0", fontSize:"1.6rem", fontFamily:"'Playfair Display',serif", color:COLORS.text }}>{client.name}</h2></div>
+        <div style={{ display:"flex", gap:"0.5rem", flexWrap:"wrap" }}>{clients.filter(c=>c.id!==activeClientId).map(c=><Btn key={c.id} small variant="secondary" onClick={()=>setActiveClient(c.id)}>{c.name}</Btn>)}</div>
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1rem" }}>
+        {client.contextNote&&<div style={{ background:COLORS.sand+"20", borderRadius:"12px", padding:"1.25rem", borderLeft:`4px solid ${COLORS.sand}`, gridColumn:"1 / -1" }}><p style={{ margin:"0 0 0.3rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.sand, textTransform:"uppercase", letterSpacing:"0.08em" }}>💬 Contexto actual</p><p style={{ margin:0, color:COLORS.text }}>{client.contextNote}</p></div>}
+        {client.tone&&<div style={{ background:COLORS.white, borderRadius:"12px", padding:"1.25rem", border:`1.5px solid ${COLORS.creamDark}` }}><p style={{ margin:"0 0 0.5rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textLight, textTransform:"uppercase", letterSpacing:"0.08em" }}>🎙️ Tono</p><p style={{ margin:0, color:COLORS.text, fontSize:"0.85rem", lineHeight:1.5 }}>{client.tone}</p></div>}
+        {client.dontSay&&<div style={{ background:"#C0303010", borderRadius:"12px", padding:"1.25rem", border:`1.5px solid #C0303030` }}><p style={{ margin:"0 0 0.5rem", fontSize:"0.72rem", fontWeight:700, color:"#C03030", textTransform:"uppercase", letterSpacing:"0.08em" }}>⚠️ No hacer</p><p style={{ margin:0, color:COLORS.text, fontSize:"0.85rem", lineHeight:1.5 }}>{client.dontSay}</p></div>}
+        <div style={{ background:COLORS.white, borderRadius:"12px", padding:"1.25rem", border:`1.5px solid ${COLORS.creamDark}` }}>
+          <p style={{ margin:"0 0 0.75rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textLight, textTransform:"uppercase", letterSpacing:"0.08em" }}>⏳ En espera</p>
+          {pending.length===0?<p style={{ margin:0, color:COLORS.textMuted, fontSize:"0.85rem" }}>Todo al día ✓</p>:pending.slice(0,3).map(a=><div key={a.id} style={{ display:"flex", alignItems:"center", gap:"0.5rem", marginBottom:"0.4rem" }}><span style={{ width:"8px", height:"8px", borderRadius:"50%", background:timerColor(a.sentAt), flexShrink:0 }} /><span style={{ fontSize:"0.85rem", color:COLORS.text }}>{a.what}</span></div>)}
+        </div>
+        <div style={{ background:COLORS.white, borderRadius:"12px", padding:"1.25rem", border:`1.5px solid ${COLORS.creamDark}` }}>
+          <p style={{ margin:"0 0 0.75rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textLight, textTransform:"uppercase", letterSpacing:"0.08em" }}>📱 Último contenido</p>
+          {!last?<p style={{ margin:0, color:COLORS.textMuted, fontSize:"0.85rem" }}>Ninguno registrado aún</p>:<div><p style={{ margin:"0 0 0.3rem", fontSize:"0.9rem", fontWeight:600, color:COLORS.text }}>{last.type} · {last.network}</p>{last.topic&&<p style={{ margin:"0 0 0.3rem", fontSize:"0.8rem", color:COLORS.textMuted }}>{last.topic}</p>}<p style={{ margin:0, fontSize:"0.75rem", color:COLORS.textMuted }}>{timeSince(last.publishedAt)}</p></div>}
+        </div>
+      </div>
+      {activeTasks.length>0&&<div style={{ background:COLORS.white, borderRadius:"12px", padding:"1.25rem", border:`1.5px solid ${COLORS.creamDark}`, marginTop:"1rem" }}><p style={{ margin:"0 0 0.75rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textLight, textTransform:"uppercase", letterSpacing:"0.08em" }}>📋 Tareas activas</p>{activeTasks.slice(0,4).map(t=>{ const tt=TASK_TYPES.find(x=>x.id===t.type); return <div key={t.id} style={{ display:"flex", alignItems:"center", gap:"0.75rem", marginBottom:"0.5rem" }}><span>{tt?.emoji}</span><span style={{ fontSize:"0.85rem", color:COLORS.text }}>{t.title}</span>{tt&&<Badge color={tt.color}>{tt.label}</Badge>}</div>; })}</div>}
+    </div>
+  );
+}
+
+// ── MODULE: SALA DE ESPERA ────────────────────────────────────────────────────
+function ModuleApprovals({ approvals, setApprovals, clients }) {
+  const [showForm, setShowForm] = useState(false);
+  const [f, setF] = useState({ clientId:"", what:"", channel:"", note:"" });
+  const sf = (k,v) => setF(p=>({...p,[k]:v}));
+  const sColors = { "esperando":COLORS.dustyBlue,"visto sin respuesta":"#E8A020","aprobado":"#30A070","con cambios":"#C03030" };
+  const add = () => { if(!f.clientId||!f.what)return; setApprovals(p=>[...p,{...f,id:uid(),sentAt:new Date().toISOString(),status:"esperando"}]); setF({clientId:"",what:"",channel:"",note:""}); setShowForm(false); };
+  const upd = (id,s) => setApprovals(p=>p.map(a=>a.id===id?{...a,status:s}:a));
+  const del = id => setApprovals(p=>p.filter(a=>a.id!==id));
+  const pending = approvals.filter(a=>a.status==="esperando"||a.status==="visto sin respuesta");
+  const resolved = approvals.filter(a=>a.status==="aprobado"||a.status==="con cambios");
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"1.5rem" }}>
+        <div><h2 style={{ margin:0, fontSize:"1.5rem", fontFamily:"'Playfair Display',serif", color:COLORS.text }}>Sala de espera</h2><p style={{ margin:"0.25rem 0 0", color:COLORS.textMuted, fontSize:"0.85rem" }}>{pending.length} ítem{pending.length!==1?"s":""} pendiente{pending.length!==1?"s":""}</p></div>
+        <Btn onClick={()=>setShowForm(true)}>+ Agregar</Btn>
+      </div>
+      {pending.length===0&&resolved.length===0&&<div style={{ textAlign:"center", padding:"4rem 2rem", color:COLORS.textMuted }}><div style={{ fontSize:"3rem", marginBottom:"1rem" }}>✅</div><p style={{ margin:0 }}>Todo resuelto.</p></div>}
+      {pending.length>0&&<div style={{ marginBottom:"2rem" }}><p style={{ margin:"0 0 0.75rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textLight, textTransform:"uppercase", letterSpacing:"0.08em" }}>Esperando respuesta</p><div style={{ display:"grid", gap:"0.75rem" }}>{pending.sort((a,b)=>new Date(a.sentAt)-new Date(b.sentAt)).map(a=>{ const cl=clients.find(c=>c.id===a.clientId); const tc=timerColor(a.sentAt); return <div key={a.id} style={{ background:COLORS.white, borderRadius:"12px", padding:"1rem 1.25rem", border:`1.5px solid ${COLORS.creamDark}`, display:"flex", alignItems:"flex-start", gap:"1rem" }}><div style={{ width:"10px", height:"10px", borderRadius:"50%", background:tc, flexShrink:0, marginTop:"0.3rem" }} /><div style={{ flex:1 }}><div style={{ display:"flex", alignItems:"center", gap:"0.5rem", marginBottom:"0.3rem" }}><span style={{ fontWeight:700, fontSize:"0.9rem", color:COLORS.text }}>{a.what}</span><Badge color={tc}>{timerLabel(a.sentAt)}</Badge></div><p style={{ margin:"0 0 0.3rem", fontSize:"0.8rem", color:COLORS.textMuted }}>{cl&&<span style={{ fontWeight:600, color:COLORS.bordeaux }}>{cl.name}</span>}{a.channel&&<span> · {a.channel}</span>}<span> · {timeSince(a.sentAt)}</span></p>{a.note&&<p style={{ margin:"0.3rem 0 0", fontSize:"0.8rem", color:COLORS.textLight, fontStyle:"italic" }}>{a.note}</p>}</div><div style={{ display:"flex", gap:"0.4rem", flexShrink:0 }}><Btn small variant="secondary" onClick={()=>upd(a.id,"aprobado")}>✓ Ok</Btn><Btn small variant="secondary" onClick={()=>upd(a.id,"con cambios")}>✎ Cambios</Btn><Btn small variant="ghost" onClick={()=>del(a.id)}>×</Btn></div></div>; })}</div></div>}
+      {resolved.length>0&&<div><p style={{ margin:"0 0 0.75rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textMuted, textTransform:"uppercase", letterSpacing:"0.08em" }}>Resueltos</p><div style={{ display:"grid", gap:"0.5rem" }}>{resolved.slice(-5).map(a=>{ const cl=clients.find(c=>c.id===a.clientId); return <div key={a.id} style={{ background:COLORS.cream, borderRadius:"8px", padding:"0.75rem 1rem", display:"flex", justifyContent:"space-between", alignItems:"center", opacity:0.7 }}><span style={{ fontSize:"0.85rem", color:COLORS.text }}>{a.what}{cl&&<span style={{ color:COLORS.textMuted }}> · {cl.name}</span>}</span><div style={{ display:"flex", gap:"0.5rem", alignItems:"center" }}><Badge color={sColors[a.status]}>{a.status}</Badge><button onClick={()=>del(a.id)} style={{ background:"none", border:"none", cursor:"pointer", color:COLORS.textMuted }}>×</button></div></div>; })}</div></div>}
+      {showForm&&<Modal title="Agregar a sala de espera" onClose={()=>setShowForm(false)}>
+        <Field label="Cliente"><select value={f.clientId} onChange={e=>sf("clientId",e.target.value)} style={inputStyle}><option value="">Seleccionar...</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+        <Field label="¿Qué mandaste?"><Input value={f.what} onChange={e=>sf("what",e.target.value)} placeholder='"Grilla de mayo"' /></Field>
+        <Field label="Canal"><Select value={f.channel} onChange={e=>sf("channel",e.target.value)} options={CHANNELS} /></Field>
+        <Field label="Nota adicional"><Input value={f.note} onChange={e=>sf("note",e.target.value)} placeholder='"Dijo que lo miraba el lunes"' /></Field>
+        <div style={{ display:"flex", gap:"0.75rem", justifyContent:"flex-end" }}><Btn variant="secondary" onClick={()=>setShowForm(false)}>Cancelar</Btn><Btn onClick={add}>Agregar</Btn></div>
+      </Modal>}
+    </div>
+  );
+}
+
+// ── MODULE: CONTENIDO ─────────────────────────────────────────────────────────
+function MetricsModal({ item, clients, onSave, onClose }) {
+  const [m, setM] = useState(item.metrics||{});
+  const cl = clients.find(c=>c.id===item.clientId);
+  const fields = ["alcance","impresiones","likes","comentarios","compartidos","guardados","reproducciones"];
+  const er = m.alcance&&(m.likes||m.comentarios||m.guardados||m.compartidos)
+    ? (((+m.likes||0)+(+m.comentarios||0)+(+m.guardados||0)+(+m.compartidos||0)) / +m.alcance * 100).toFixed(2) : null;
+  return (
+    <Modal title={`Métricas · ${item.type} · ${item.network}`} onClose={onClose}>
+      <p style={{ margin:"0 0 1rem", fontSize:"0.85rem", color:COLORS.textMuted }}>{cl?.name} · {new Date(item.publishedAt).toLocaleDateString("es-AR",{day:"numeric",month:"long"})}{item.topic&&` · "${item.topic}"`}</p>
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"0 1rem" }}>
+        {fields.map(f=><Field key={f} label={f.charAt(0).toUpperCase()+f.slice(1)}><Input type="number" value={m[f]||""} onChange={e=>setM(p=>({...p,[f]:e.target.value}))} placeholder="0" /></Field>)}
+      </div>
+      {er&&<div style={{ background:COLORS.dustyBlue+"15", borderRadius:"8px", padding:"0.75rem 1rem", marginBottom:"1rem" }}><p style={{ margin:0, fontSize:"0.83rem", color:COLORS.dustyBlue, fontWeight:600 }}>📊 ER calculado: <strong>{er}%</strong> <span style={{ fontWeight:400, color:COLORS.textMuted }}>· benchmark {item.network}: {item.network==="LinkedIn"?">2%":item.network==="TikTok"?">5%":">3%"} es bueno</span></p></div>}
+      <div style={{ display:"flex", gap:"0.75rem", justifyContent:"flex-end" }}><Btn variant="secondary" onClick={onClose}>Cancelar</Btn><Btn onClick={()=>onSave(item.id,m)}>Guardar</Btn></div>
+    </Modal>
+  );
+}
+
+function ModuleContent({ content, setContent, clients }) {
+  const [showForm, setShowForm] = useState(false);
+  const [metricsFor, setMetricsFor] = useState(null);
+  const [filterClient, setFilterClient] = useState("");
+  const [filterMonth, setFilterMonth] = useState("");
+  const blank = { clientId:"", network:"", publishedAt:"", type:"", topic:"", link:"", objective:"" };
+  const [f, setF] = useState(blank);
+  const sf = (k,v) => setF(p=>({...p,[k]:v}));
+  const add = () => { if(!f.clientId||!f.publishedAt)return; setContent(p=>[...p,{...f,id:uid(),metrics:{}}]); setF(blank); setShowForm(false); };
+  const saveMetrics = (id,metrics) => { setContent(p=>p.map(c=>c.id===id?{...c,metrics,metricsDate:new Date().toISOString()}:c)); setMetricsFor(null); };
+  const del = id => setContent(p=>p.filter(c=>c.id!==id));
+  const now = Date.now();
+  const needs24h = content.filter(c=>{ const age=(now-new Date(c.publishedAt).getTime())/3600000; return age>=24&&age<48&&!c.metricsDate; });
+  const filtered = content.filter(c=>!filterClient||c.clientId===filterClient).filter(c=>!filterMonth||c.publishedAt.startsWith(filterMonth)).sort((a,b)=>new Date(b.publishedAt)-new Date(a.publishedAt));
+  const months = [...new Set(content.map(c=>c.publishedAt.slice(0,7)))].sort().reverse();
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"1rem" }}>
+        <div><h2 style={{ margin:0, fontSize:"1.5rem", fontFamily:"'Playfair Display',serif", color:COLORS.text }}>Seguimiento de contenido</h2><p style={{ margin:"0.25rem 0 0", color:COLORS.textMuted, fontSize:"0.85rem" }}>{content.length} publicación{content.length!==1?"es":""} registrada{content.length!==1?"s":""}</p></div>
+        <Btn onClick={()=>setShowForm(true)}>+ Registrar publicación</Btn>
+      </div>
+      {needs24h.length>0&&<div style={{ background:COLORS.bordeaux+"15", borderRadius:"12px", padding:"1rem 1.25rem", border:`1.5px solid ${COLORS.bordeaux}40`, marginBottom:"1.5rem" }}><p style={{ margin:"0 0 0.75rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.bordeaux, textTransform:"uppercase", letterSpacing:"0.08em" }}>⏰ Cargar métricas (publicados hace +24hs)</p><div style={{ display:"grid", gap:"0.5rem" }}>{needs24h.map(c=>{ const cl=clients.find(x=>x.id===c.clientId); return <div key={c.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}><span style={{ fontSize:"0.85rem", color:COLORS.text }}><strong>{cl?.name}</strong> · {c.type} · {c.network}{c.topic&&` · "${c.topic}"`}</span><Btn small onClick={()=>setMetricsFor(c)}>Cargar métricas →</Btn></div>; })}</div></div>}
+      <div style={{ display:"flex", gap:"0.75rem", marginBottom:"1rem" }}>
+        <select value={filterClient} onChange={e=>setFilterClient(e.target.value)} style={{ padding:"0.4rem 0.7rem", borderRadius:"8px", border:`1.5px solid ${COLORS.creamDark}`, background:COLORS.white, fontFamily:"inherit", fontSize:"0.85rem", color:COLORS.text }}><option value="">Todos los clientes</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <select value={filterMonth} onChange={e=>setFilterMonth(e.target.value)} style={{ padding:"0.4rem 0.7rem", borderRadius:"8px", border:`1.5px solid ${COLORS.creamDark}`, background:COLORS.white, fontFamily:"inherit", fontSize:"0.85rem", color:COLORS.text }}><option value="">Todos los meses</option>{months.map(m=><option key={m} value={m}>{m}</option>)}</select>
+      </div>
+      {filtered.length===0&&<div style={{ textAlign:"center", padding:"4rem 2rem", color:COLORS.textMuted }}><div style={{ fontSize:"3rem", marginBottom:"1rem" }}>📱</div><p style={{ margin:0 }}>Registrá tu primer contenido.</p></div>}
+      <div style={{ display:"grid", gap:"0.75rem" }}>
+        {filtered.map(c=>{ const cl=clients.find(x=>x.id===c.clientId); const hm=c.metrics&&Object.keys(c.metrics).some(k=>c.metrics[k]); const age=(now-new Date(c.publishedAt).getTime())/3600000; const nm=age>=24&&!c.metricsDate; const er=hm&&c.metrics.alcance&&(c.metrics.likes||c.metrics.comentarios||c.metrics.guardados||c.metrics.compartidos)?(((+c.metrics.likes||0)+(+c.metrics.comentarios||0)+(+c.metrics.guardados||0)+(+c.metrics.compartidos||0))/ +c.metrics.alcance*100).toFixed(1):null;
+          return <div key={c.id} style={{ background:COLORS.white, borderRadius:"12px", padding:"1rem 1.25rem", border:`1.5px solid ${nm?COLORS.bordeaux+"60":COLORS.creamDark}` }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
+              <div style={{ flex:1 }}>
+                <div style={{ display:"flex", alignItems:"center", gap:"0.5rem", marginBottom:"0.3rem", flexWrap:"wrap" }}>
+                  {cl&&<span style={{ fontWeight:700, fontSize:"0.9rem", color:COLORS.bordeaux }}>{cl.name}</span>}
+                  <Badge color={COLORS.dustyBlue}>{c.network}</Badge><Badge color={COLORS.textLight}>{c.type}</Badge>
+                  {c.objective&&<Badge color={COLORS.sand}>{c.objective}</Badge>}
+                </div>
+                {c.topic&&<p style={{ margin:"0 0 0.3rem", fontSize:"0.85rem", color:COLORS.text, fontWeight:500 }}>{c.topic}</p>}
+                <p style={{ margin:0, fontSize:"0.78rem", color:COLORS.textMuted }}>{new Date(c.publishedAt).toLocaleDateString("es-AR",{day:"numeric",month:"long",year:"numeric"})}{c.link&&<> · <a href={c.link} target="_blank" rel="noreferrer" style={{ color:COLORS.dustyBlue }}>Ver ↗</a></>}</p>
+                {hm&&<div style={{ display:"flex", gap:"1rem", marginTop:"0.5rem", flexWrap:"wrap", alignItems:"center" }}>{Object.entries(c.metrics).filter(([k,v])=>v).map(([k,v])=><span key={k} style={{ fontSize:"0.78rem", color:COLORS.textLight }}><strong style={{ color:COLORS.text }}>{v}</strong> {k}</span>)}{er&&<span style={{ fontSize:"0.78rem", background:COLORS.dustyBlue+"15", color:COLORS.dustyBlue, fontWeight:700, padding:"0.15rem 0.5rem", borderRadius:"20px" }}>ER {er}%</span>}</div>}
+              </div>
+              <div style={{ display:"flex", gap:"0.4rem", flexShrink:0, marginLeft:"1rem" }}>
+                <Btn small variant={nm?"primary":"secondary"} onClick={()=>setMetricsFor(c)}>{hm?"📊 Editar":"📊 Métricas"}</Btn>
+                <Btn small variant="ghost" onClick={()=>del(c.id)}>×</Btn>
+              </div>
+            </div>
+          </div>; })}
+      </div>
+      {showForm&&<Modal title="Registrar publicación" onClose={()=>setShowForm(false)} wide>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"0 1rem" }}>
+          <Field label="Cliente"><select value={f.clientId} onChange={e=>sf("clientId",e.target.value)} style={inputStyle}><option value="">Seleccionar...</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          <Field label="Red social"><Select value={f.network} onChange={e=>sf("network",e.target.value)} options={NETWORKS} /></Field>
+          <Field label="Fecha y hora"><Input type="datetime-local" value={f.publishedAt} onChange={e=>sf("publishedAt",e.target.value)} /></Field>
+          <Field label="Tipo"><Select value={f.type} onChange={e=>sf("type",e.target.value)} options={CONTENT_TYPES} /></Field>
+          <Field label="Objetivo"><Select value={f.objective} onChange={e=>sf("objective",e.target.value)} options={OBJECTIVES} /></Field>
+          <Field label="Link (opcional)"><Input value={f.link} onChange={e=>sf("link",e.target.value)} placeholder="https://..." /></Field>
+        </div>
+        <Field label="Tema / descripción"><Input value={f.topic} onChange={e=>sf("topic",e.target.value)} placeholder='"Beneficios de la alimentación natural para gatos"' /></Field>
+        <div style={{ display:"flex", gap:"0.75rem", justifyContent:"flex-end" }}><Btn variant="secondary" onClick={()=>setShowForm(false)}>Cancelar</Btn><Btn onClick={add}>Registrar</Btn></div>
+      </Modal>}
+      {metricsFor&&<MetricsModal item={metricsFor} clients={clients} onSave={saveMetrics} onClose={()=>setMetricsFor(null)} />}
+    </div>
+  );
+}
+
+// ── MODULE: MODO SEMANA ───────────────────────────────────────────────────────
+function ModuleWeek({ tasks, setTasks, clients }) {
+  const [showForm, setShowForm] = useState(false);
+  const [showRitual, setShowRitual] = useState(false);
+  const [f, setF] = useState({ clientId:"", type:"creative", title:"", day:"Lun" });
+  const sf = (k,v) => setF(p=>({...p,[k]:v}));
+  const [ritual, setRitual] = useState({ pending:"", tomorrow:"", win:"" });
+  const add = () => { if(!f.title)return; setTasks(p=>[...p,{...f,id:uid(),done:false}]); setF({clientId:"",type:"creative",title:"",day:"Lun"}); setShowForm(false); };
+  const toggle = id => setTasks(p=>p.map(t=>t.id===id?{...t,done:!t.done}:t));
+  const del = id => setTasks(p=>p.filter(t=>t.id!==id));
+  const loadColor = n => n===0?"#30A070":n<=2?"#E8A020":n<=4?"#E86020":"#C03030";
+  const loadLabel = n => n===0?"Sin tareas":n<=2?"Carga baja":n<=4?"Carga media":"Sobrecargado";
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"1.5rem" }}>
+        <div><h2 style={{ margin:0, fontSize:"1.5rem", fontFamily:"'Playfair Display',serif", color:COLORS.text }}>Modo semana</h2><p style={{ margin:"0.25rem 0 0", color:COLORS.textMuted, fontSize:"0.85rem" }}>Planificador de energía por tipo de tarea</p></div>
+        <div style={{ display:"flex", gap:"0.5rem" }}><Btn variant="secondary" onClick={()=>setShowRitual(true)}>🌙 Fin de jornada</Btn><Btn onClick={()=>setShowForm(true)}>+ Tarea</Btn></div>
+      </div>
+      {clients.length>0&&<div style={{ display:"flex", gap:"0.75rem", flexWrap:"wrap", marginBottom:"1.5rem" }}>{clients.map(c=>{ const load=tasks.filter(t=>t.clientId===c.id&&!t.done).length; return <div key={c.id} style={{ background:COLORS.white, borderRadius:"10px", padding:"0.6rem 1rem", border:`1.5px solid ${COLORS.creamDark}`, display:"flex", alignItems:"center", gap:"0.5rem" }}><span style={{ width:"10px", height:"10px", borderRadius:"50%", background:loadColor(load) }} /><span style={{ fontSize:"0.85rem", fontWeight:600, color:COLORS.text }}>{c.name}</span><span style={{ fontSize:"0.75rem", color:COLORS.textMuted }}>{loadLabel(load)}</span></div>; })}</div>}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:"0.5rem", marginBottom:"1.5rem", overflowX:"auto" }}>
+        {DAYS.map(day=>{ const dt=tasks.filter(t=>t.day===day); return <div key={day} style={{ minWidth:"110px" }}><p style={{ margin:"0 0 0.5rem", fontSize:"0.72rem", fontWeight:700, color:COLORS.textMuted, textTransform:"uppercase", letterSpacing:"0.08em", textAlign:"center" }}>{day}</p><div style={{ display:"grid", gap:"0.35rem" }}>{dt.length===0&&<div style={{ height:"40px", borderRadius:"8px", border:`1.5px dashed ${COLORS.creamDark}` }} />}{dt.map(t=>{ const tt=TASK_TYPES.find(x=>x.id===t.type); const cl=clients.find(c=>c.id===t.clientId); return <div key={t.id} onClick={()=>toggle(t.id)} style={{ padding:"0.4rem 0.5rem", borderRadius:"8px", cursor:"pointer", background:t.done?COLORS.cream:tt?.color+"20"||COLORS.creamDark, borderLeft:`3px solid ${t.done?COLORS.creamDark:tt?.color||COLORS.textMuted}`, opacity:t.done?0.5:1 }}><p style={{ margin:0, fontSize:"0.72rem", fontWeight:600, color:t.done?COLORS.textMuted:COLORS.text, textDecoration:t.done?"line-through":"none" }}>{t.title}</p>{cl&&<p style={{ margin:"0.1rem 0 0", fontSize:"0.65rem", color:COLORS.textMuted }}>{cl.name}</p>}</div>; })}</div></div>; })}
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1rem" }}>
+        {TASK_TYPES.map(tt=>{ const tt2=tasks.filter(t=>t.type===tt.id); return <div key={tt.id} style={{ background:COLORS.white, borderRadius:"12px", padding:"1rem", border:`1.5px solid ${COLORS.creamDark}` }}><p style={{ margin:"0 0 0.75rem", fontSize:"0.8rem", fontWeight:700, color:tt.color }}>{tt.emoji} {tt.label} <span style={{ color:COLORS.textMuted, fontWeight:400 }}>({tt2.filter(t=>!t.done).length} activas)</span></p>{tt2.length===0&&<p style={{ margin:0, fontSize:"0.8rem", color:COLORS.textMuted }}>Sin tareas</p>}{tt2.map(t=>{ const cl=clients.find(c=>c.id===t.clientId); return <div key={t.id} style={{ display:"flex", alignItems:"center", gap:"0.5rem", marginBottom:"0.4rem" }}><input type="checkbox" checked={t.done} onChange={()=>toggle(t.id)} style={{ accentColor:tt.color }} /><span style={{ fontSize:"0.82rem", color:t.done?COLORS.textMuted:COLORS.text, textDecoration:t.done?"line-through":"none", flex:1 }}>{t.title}</span>{cl&&<span style={{ fontSize:"0.72rem", color:COLORS.textMuted }}>{cl.name}</span>}<span style={{ fontSize:"0.7rem", color:COLORS.textMuted }}>{t.day}</span><button onClick={()=>del(t.id)} style={{ background:"none", border:"none", cursor:"pointer", color:COLORS.textMuted }}>×</button></div>; })}</div>; })}
+      </div>
+      {showForm&&<Modal title="Nueva tarea" onClose={()=>setShowForm(false)}>
+        <Field label="Título"><Input value={f.title} onChange={e=>sf("title",e.target.value)} placeholder='"Redactar copy semana 3"' /></Field>
+        <Field label="Cliente"><select value={f.clientId} onChange={e=>sf("clientId",e.target.value)} style={inputStyle}><option value="">Sin cliente</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+        <Field label="Tipo"><div style={{ display:"flex", gap:"0.4rem", flexWrap:"wrap" }}>{TASK_TYPES.map(tt=><button key={tt.id} onClick={()=>sf("type",tt.id)} style={{ padding:"0.3rem 0.8rem", borderRadius:"20px", border:`1.5px solid`, borderColor:f.type===tt.id?tt.color:COLORS.creamDark, background:f.type===tt.id?tt.color+"20":"transparent", color:f.type===tt.id?tt.color:COLORS.textMuted, fontSize:"0.8rem", fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>{tt.emoji} {tt.label}</button>)}</div></Field>
+        <Field label="Día"><div style={{ display:"flex", gap:"0.3rem", flexWrap:"wrap" }}>{DAYS.map(d=><button key={d} onClick={()=>sf("day",d)} style={{ padding:"0.3rem 0.6rem", borderRadius:"6px", border:`1.5px solid`, borderColor:f.day===d?COLORS.bordeaux:COLORS.creamDark, background:f.day===d?COLORS.bordeaux+"15":"transparent", color:f.day===d?COLORS.bordeaux:COLORS.textMuted, fontSize:"0.8rem", fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>{d}</button>)}</div></Field>
+        <div style={{ display:"flex", gap:"0.75rem", justifyContent:"flex-end" }}><Btn variant="secondary" onClick={()=>setShowForm(false)}>Cancelar</Btn><Btn onClick={add}>Agregar</Btn></div>
+      </Modal>}
+      {showRitual&&<Modal title="🌙 Ritual de fin de jornada" onClose={()=>setShowRitual(false)}>
+        <p style={{ margin:"0 0 1.25rem", fontSize:"0.85rem", color:COLORS.textMuted }}>5 minutos para cerrar bien el día.</p>
+        <Field label="¿Qué quedó sin resolver hoy?"><Textarea value={ritual.pending} onChange={e=>setRitual(p=>({...p,pending:e.target.value}))} placeholder="Escribirlo lo saca de la cabeza." rows={3} /></Field>
+        <Field label="¿Qué es lo primero de mañana?"><Textarea value={ritual.tomorrow} onChange={e=>setRitual(p=>({...p,tomorrow:e.target.value}))} placeholder="Una sola cosa concreta." rows={2} /></Field>
+        <Field label="Una cosa que salió bien hoy 🌟"><Textarea value={ritual.win} onChange={e=>setRitual(p=>({...p,win:e.target.value}))} placeholder="Siempre hay una." rows={2} /></Field>
+        <div style={{ display:"flex", gap:"0.75rem", justifyContent:"flex-end" }}>
+          <Btn variant="secondary" onClick={()=>setShowRitual(false)}>Cerrar</Btn>
+          <Btn onClick={()=>{ navigator.clipboard?.writeText(`CIERRE ${new Date().toLocaleDateString("es-AR")}\n\nPendiente: ${ritual.pending}\nMañana: ${ritual.tomorrow}\nWin: ${ritual.win}`); alert("✓ Copiado. ¡Buenas noches!"); setRitual({pending:"",tomorrow:"",win:""}); setShowRitual(false); }}>Copiar y cerrar ✓</Btn>
+        </div>
+      </Modal>}
+    </div>
+  );
+}
+
+// ── APP SHELL ─────────────────────────────────────────────────────────────────
+const NAV = [
+  { id:"context", label:"Contexto rápido", emoji:"⚡" },
+  { id:"clients", label:"Fichas de cliente", emoji:"📁" },
+  { id:"approvals", label:"Sala de espera", emoji:"⏳" },
+  { id:"content", label:"Contenido", emoji:"📱" },
+  { id:"week", label:"Modo semana", emoji:"🗓" },
+  { id:"ai", label:"Análisis IA", emoji:"✦", special:true },
+];
+
+function App() {
+  const [view, setView] = useState("context");
+  const [clients, setClients] = useLocalStorage("cmos_clients", []);
+  const [approvals, setApprovals] = useLocalStorage("cmos_approvals", []);
+  const [content, setContent] = useLocalStorage("cmos_content", []);
+  const [tasks, setTasks] = useLocalStorage("cmos_tasks", []);
+  const [activeClientId, setActiveClientId] = useLocalStorage("cmos_activeClient", null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const pendingApprovals = approvals.filter(a=>a.status==="esperando"||a.status==="visto sin respuesta").length;
+  const pending24h = content.filter(c=>{ const age=(Date.now()-new Date(c.publishedAt).getTime())/3600000; return age>=24&&age<48&&!c.metricsDate; }).length;
+
+  return (
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+        *{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'DM Sans',sans-serif;background:${COLORS.cream};color:${COLORS.text};}
+        ::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-thumb{background:${COLORS.sandLight};border-radius:3px;}
+        @keyframes spin{to{transform:rotate(360deg);}}
+      `}</style>
+      <div style={{ display:"flex", height:"100vh", overflow:"hidden" }}>
+        <aside style={{ width:sidebarOpen?"220px":"64px", flexShrink:0, background:COLORS.darkMid, display:"flex", flexDirection:"column", transition:"width 0.25s ease", overflow:"hidden" }}>
+          <div style={{ padding:"1.25rem 1rem", borderBottom:`1px solid ${COLORS.darkLight}`, display:"flex", alignItems:"center", gap:"0.75rem" }}>
+            <div style={{ width:"36px", height:"36px", borderRadius:"10px", background:COLORS.bordeaux, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, fontSize:"1rem" }}>⚙</div>
+            {sidebarOpen&&<div><p style={{ margin:0, fontFamily:"'Playfair Display',serif", fontSize:"1rem", fontWeight:700, color:COLORS.white, lineHeight:1.2 }}>CM OS</p><p style={{ margin:0, fontSize:"0.65rem", color:COLORS.textMuted, textTransform:"uppercase", letterSpacing:"0.1em" }}>Tu sistema de trabajo</p></div>}
+            <button onClick={()=>setSidebarOpen(p=>!p)} style={{ marginLeft:"auto", background:"none", border:"none", cursor:"pointer", color:COLORS.textMuted, fontSize:"1rem", flexShrink:0 }}>{sidebarOpen?"←":"→"}</button>
+          </div>
+          <nav style={{ flex:1, padding:"0.75rem 0.5rem" }}>
+            {NAV.map(n=>{ const badge=n.id==="approvals"?pendingApprovals:n.id==="content"?pending24h:0; const active=view===n.id; return (
+              <button key={n.id} onClick={()=>setView(n.id)} style={{ width:"100%", display:"flex", alignItems:"center", gap:"0.75rem", padding:"0.65rem 0.75rem", borderRadius:"10px", marginBottom:"0.25rem", background:active?(n.special?`linear-gradient(135deg,${COLORS.bordeaux},${COLORS.dustyBlue})`:COLORS.bordeaux):"transparent", border:"none", cursor:"pointer", textAlign:"left", fontFamily:"inherit", color:active?COLORS.white:n.special?COLORS.sandLight:COLORS.textMuted }}>
+                <span style={{ fontSize:"1rem", flexShrink:0 }}>{n.emoji}</span>
+                {sidebarOpen&&<><span style={{ fontSize:"0.85rem", fontWeight:active?700:500, flex:1 }}>{n.label}</span>{badge>0&&<span style={{ background:active?COLORS.white+"30":COLORS.bordeaux, color:COLORS.white, borderRadius:"12px", padding:"0.1rem 0.45rem", fontSize:"0.7rem", fontWeight:700 }}>{badge}</span>}</>}
+              </button>
+            ); })}
+          </nav>
+          {sidebarOpen&&activeClientId&&<div style={{ padding:"0.75rem 1rem", borderTop:`1px solid ${COLORS.darkLight}` }}><p style={{ margin:"0 0 0.25rem", fontSize:"0.65rem", color:COLORS.textMuted, textTransform:"uppercase", letterSpacing:"0.08em" }}>Trabajando en</p><p style={{ margin:0, fontSize:"0.85rem", fontWeight:600, color:COLORS.sandLight }}>{clients.find(c=>c.id===activeClientId)?.name||"—"}</p></div>}
+        </aside>
+        <main style={{ flex:1, overflowY:"auto", padding:"2rem" }}>
+          {view==="context"&&<ModuleContext clients={clients} approvals={approvals} content={content} tasks={tasks} activeClientId={activeClientId} setActiveClient={setActiveClientId} />}
+          {view==="clients"&&<ModuleClients clients={clients} setClients={setClients} setActiveClient={setActiveClientId} activeClientId={activeClientId} />}
+          {view==="approvals"&&<ModuleApprovals approvals={approvals} setApprovals={setApprovals} clients={clients} />}
+          {view==="content"&&<ModuleContent content={content} setContent={setContent} clients={clients} />}
+          {view==="week"&&<ModuleWeek tasks={tasks} setTasks={setTasks} clients={clients} />}
+          {view==="ai"&&<ModuleAI clients={clients} approvals={approvals} content={content} tasks={tasks} activeClientId={activeClientId} setActiveClient={setActiveClientId} />}
+        </main>
+      </div>
+    </>
+  );
+}
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
